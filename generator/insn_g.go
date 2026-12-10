@@ -26,7 +26,10 @@ func (i *Insn) gWriteRandomData(lmul LMUL) string {
 	return builder.String()
 }
 
-func (i *Insn) gWriteIndexData(dataLmul1 LMUL, offsetLmul1 LMUL, n int, dataSew SEW, offsetSew SEW) string {
+// gWriteIndexData writes n distinct byte offsets for an indexed access. Offsets are spaced by
+// nfields*dataSew/8 so the segments of an indexed segment store never overlap: element order is
+// only defined for ordered-indexed stores, so overlapping writes would have no unique result.
+func (i *Insn) gWriteIndexData(dataLmul1 LMUL, offsetLmul1 LMUL, n int, dataSew SEW, offsetSew SEW, nfields int) string {
 	if n <= 0 {
 		n = 1
 	}
@@ -38,13 +41,13 @@ func (i *Insn) gWriteIndexData(dataLmul1 LMUL, offsetLmul1 LMUL, n int, dataSew 
 	for a := 0; a < nBytes/(int(offsetSew)/8); a++ {
 		switch offsetSew {
 		case 8:
-			_ = binary.Write(buf, binary.LittleEndian, uint8(s[a%n]*int(dataSew)/8))
+			_ = binary.Write(buf, binary.LittleEndian, uint8(s[a%n]*nfields*int(dataSew)/8))
 		case 16:
-			_ = binary.Write(buf, binary.LittleEndian, uint16(s[a%n]*int(dataSew)/8))
+			_ = binary.Write(buf, binary.LittleEndian, uint16(s[a%n]*nfields*int(dataSew)/8))
 		case 32:
-			_ = binary.Write(buf, binary.LittleEndian, uint32(s[a%n]*int(dataSew)/8))
+			_ = binary.Write(buf, binary.LittleEndian, uint32(s[a%n]*nfields*int(dataSew)/8))
 		case 64:
-			_ = binary.Write(buf, binary.LittleEndian, uint64(s[a%n]*int(dataSew)/8))
+			_ = binary.Write(buf, binary.LittleEndian, uint64(s[a%n]*nfields*int(dataSew)/8))
 		}
 	}
 	off := i.TestData.Append(buf.Bytes())
