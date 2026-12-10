@@ -51,7 +51,7 @@ func (i *Insn) genCodeVs3Rs1mVs2Vm(pos int) []string {
 				builder.WriteString("add a0, a0, a5\n")
 			}
 
-			builder.WriteString(i.gWriteIndexData(c.LMUL1, LMUL(emul), c.Vl, sew, c.SEW))
+			builder.WriteString(i.gWriteIndexData(c.LMUL1, LMUL(emul), c.Vl, sew, c.SEW, nfields))
 			builder.WriteString(i.gLoadDataIntoRegisterGroup(vs1, LMUL(emul), c.SEW))
 
 			builder.WriteString(i.gResultDataAddr())
@@ -60,8 +60,15 @@ func (i *Insn) genCodeVs3Rs1mVs2Vm(pos int) []string {
 			builder.WriteString(fmt.Sprintf("%s v%d, (a0), v%d%s\n", i.Name, vs3, vs1, v0t(c.Mask)))
 			builder.WriteString("# -------------- TEST END   --------------\n")
 
-			builder.WriteString(i.gLoadDataIntoRegisterGroup(vs3, c.LMUL1, sew))
-			builder.WriteString(i.gMagicInsn(vs3, c.LMUL1))
+			// Segments are spaced nfields elements apart, so read back nfields register groups.
+			// Address each group from a4: the stage2 checks advance a0.
+			builder.WriteString("mv a4, a0\n")
+			for nf := 0; nf < nfields; nf++ {
+				builder.WriteString(fmt.Sprintf("li a5, %d\n", nf*i.vlenb()*int(c.LMUL1)))
+				builder.WriteString("add a0, a4, a5\n")
+				builder.WriteString(i.gLoadDataIntoRegisterGroup(vs3+(nf*int(c.LMUL1)), c.LMUL1, sew))
+				builder.WriteString(i.gMagicInsn(vs3+(nf*int(c.LMUL1)), c.LMUL1))
+			}
 		}
 		res = append(res, builder.String())
 	}

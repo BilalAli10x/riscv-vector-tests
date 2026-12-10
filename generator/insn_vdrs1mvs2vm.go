@@ -43,7 +43,7 @@ func (i *Insn) genCodeVdRs1mVs2Vm(pos int) []string {
 				}
 			}
 
-			builder.WriteString(i.gWriteIndexData(c.LMUL1, LMUL(emul), c.Vl, sew, c.SEW))
+			builder.WriteString(i.gWriteIndexData(c.LMUL1, LMUL(emul), c.Vl, sew, c.SEW, 1))
 			builder.WriteString(i.gLoadDataIntoRegisterGroup(vs2, LMUL(emul), c.SEW))
 			builder.WriteString(i.gWriteRandomData(c.LMUL1))
 			for nf := 0; nf < nfields; nf++ {

@@ -23,6 +23,12 @@ func (i *Insn) genCodeVs3Rs1mRs2Vm(pos int) []string {
 		builder.WriteString(i.gLoadDataIntoRegisterGroup(0, LMUL(1), SEW(32)))
 
 		vs3 := int(c.LMUL1)
+		// Keep the stride at least one segment wide: strided element accesses are unordered, so
+		// overlapping segments would have no unique result.
+		strideUnit := int(i.vlenb()) * int(c.LMUL1)
+		if segBytes := nfields * int(c.SEW) / 8; segBytes > strideUnit {
+			strideUnit = segBytes
+		}
 		for _, s := range []int{1, maxStride} {
 			builder.WriteString(i.gWriteIntegerTestData(c.LMUL1*LMUL(nfields), c.SEW, 0))
 			for nf := 0; nf < nfields; nf++ {
@@ -32,7 +38,7 @@ func (i *Insn) genCodeVs3Rs1mRs2Vm(pos int) []string {
 			builder.WriteString(i.gResultDataAddr())
 
 			builder.WriteString("# -------------- TEST BEGIN --------------\n")
-			builder.WriteString(fmt.Sprintf("li s0, %d # stride\n", s*int(i.vlenb())*int(c.LMUL1)))
+			builder.WriteString(fmt.Sprintf("li s0, %d # stride\n", s*strideUnit))
 			builder.WriteString(i.gVsetvli(c.Vl, c.SEW, c.LMUL))
 			builder.WriteString(fmt.Sprintf("%s v%d, (a0), s0%s\n", i.Name, vs3, v0t(c.Mask)))
 			builder.WriteString("# -------------- TEST END   --------------\n")
