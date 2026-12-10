@@ -44,12 +44,14 @@ func (i *Insn) genCodeVs3Rs1mRs2Vm(pos int) []string {
 			builder.WriteString("# -------------- TEST END   --------------\n")
 
 			builder.WriteString("mv a4, a0\n")
+			// Address each group from a4: the stage2 checks advance a0.
 			for nf := 0; nf < nfields; nf++ {
 				for a := 0; a < maxStride; a++ {
+					group := nf*maxStride + a
+					builder.WriteString(fmt.Sprintf("li a5, %d\n", group*i.vlenb()*int(c.LMUL1)))
+					builder.WriteString("add a0, a4, a5\n")
 					builder.WriteString(i.gLoadDataIntoRegisterGroup(vs3+(nf*int(c.LMUL1)), c.LMUL1, c.SEW))
 					builder.WriteString(i.gMagicInsn(vs3+(nf*int(c.LMUL1)), c.LMUL1))
-					builder.WriteString(fmt.Sprintf("li a5, %d\n", i.vlenb()*int(c.LMUL1)))
-					builder.WriteString(fmt.Sprintf("add a0, a4, a5\n"))
 				}
 			}
 		}
